@@ -4,15 +4,28 @@ A rigorous, reproducible benchmark comparing 7 chunking strategies across contro
 
 ## Quick Start
 
+**You have chunks in Qdrant? Just run:**
+
 ```bash
-# Prerequisites: Qdrant running at localhost:6333
-git clone https://github.com/...
-cd ChunkArena
-pip install -r requirements.txt
-python -m chunkarena.evaluation  # Generates benchmark_report.xlsx
+make benchmark CORPUS=Your_Corpus
 ```
 
-Output: `data/results/current/benchmark_report_Central_banks.xlsx` (~5 min on GPU)
+**Output:** `data/results/current/benchmark_report_Your_Corpus.xlsx` (~5 min on GPU)
+
+**Complete guide:** See [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md) for:
+- Project overview + key findings
+- Complete folder structure
+- All scripts & what they do
+- Step-by-step pipeline guide
+
+**Documentation:**
+- [docs/PUBLICATION.md](docs/PUBLICATION.md) — Academic paper
+- [docs/BLOG_POST_DRAFT.md](docs/BLOG_POST_DRAFT.md) — For practitioners
+- [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md) — Architecture guide
+- [docs/STATUS.md](docs/STATUS.md) — Publication status
+- [docs/LIMITATIONS.md](docs/LIMITATIONS.md) — Scope boundaries
+- [CHANGELOG.md](CHANGELOG.md) — Version history
+- [CONTRIBUTING.md](CONTRIBUTING.md) — How to extend
 
 ## Key Finding: Method Rankings Vary by Corpus
 

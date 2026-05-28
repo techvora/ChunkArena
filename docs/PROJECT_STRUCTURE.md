@@ -1,8 +1,57 @@
-# ChunkArena: Clean Project Structure
+# ChunkArena: Complete Project Guide
 
 **Version:** 1.0.0-beta.1  
-**Status:** Publication-ready, cleaned up  
+**Status:** Publication-ready  
 **Last Updated:** 2026-05-28
+
+---
+
+## What is ChunkArena?
+
+**Project Idea:** Benchmarking tool that compares 7 text chunking strategies for RAG (Retrieval-Augmented Generation).
+
+**Key Finding:** Method rankings vary by document type. Header-aware chunking wins on structured docs (+3% nDCG); overlapping windows win on long-form prose. No universal winner.
+
+**Data:** 2 Finance corpora (74 questions total)  
+**Metrics:** 16 metrics (retrieval, structural, quality proxies)  
+**Statistical Rigor:** Paired bootstrap significance testing (95% CI)
+
+**Output:** Excel reports showing which chunking method performs best on your corpus.
+
+---
+
+## Getting Started (90 seconds)
+
+**You have chunks in Qdrant. To benchmark:**
+
+```bash
+make benchmark CORPUS=Your_Corpus
+```
+
+**Output:** `data/results/current/benchmark_report_Your_Corpus.xlsx`
+
+**Time:** ~5 minutes on GPU
+
+That's it. No other files needed.
+
+---
+
+## Files at a Glance
+
+| File | Purpose |
+|------|---------|
+| **README.md** | Main entry, headline results |
+| **PROJECT_STRUCTURE.md** | This file — complete guide |
+| **PUBLICATION.md** | Full academic paper (methods, results, limitations) |
+| **BLOG_POST_DRAFT.md** | For practitioners (decision framework) |
+| **STATUS.md** | Project status & publication readiness |
+| **LIMITATIONS.md** | What this benchmark can/cannot do |
+| **CHANGELOG.md** | Version history |
+| **CONTRIBUTING.md** | How to add methods, metrics, corpora |
+| **Makefile** | Build targets (`make benchmark`, `make install`) |
+| **requirements.txt** | Python dependencies (pinned versions) |
+| **pyproject.toml** | Python packaging config |
+| **CITATION.cff** | How to cite this project |
 
 ---
 
