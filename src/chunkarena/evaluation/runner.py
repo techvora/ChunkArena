@@ -216,11 +216,11 @@ def run():
     # ============================================================
     print("\nAggregating metrics by question type...")
     qtype_df = raw_df.groupby(["method", "technique", "question_type"]).agg(
-        hit_at_k        = ("hit@k",       "mean"),
+        hit_at_k        = ("hit_at_k",       "mean"),
         mrr             = ("mrr",         "mean"),
-        precision_at_k  = ("precision@k", "mean"),
-        ndcg_at_k       = ("ndcg@k",      "mean"),
-        recall_at_k     = ("recall@k",    "mean"),
+        precision_at_k  = ("precision_at_k", "mean"),
+        ndcg_at_k       = ("ndcg_at_k",      "mean"),
+        recall_at_k     = ("recall_at_k",    "mean"),
         miss_rate       = ("miss_rate",   "mean"),
         composite_score = ("composite_score", "mean"),
         n_queries       = ("question_id", "count"),
