@@ -12,6 +12,10 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = PROJECT_ROOT / "data"
 
+# ---- Corpus selection (default: Central_banks) ----
+# Override via CHUNKARENA_CORPUS env var. Affects SOURCE_FILE, NORMALIZED_FILE, CHUNK_OUTPUT_DIR.
+_CORPUS_NAME = os.getenv("CHUNKARENA_CORPUS", "Central_banks")
+
 # ============================================================
 # Models & Infrastructure (shared across every pipeline stage)
 # ============================================================
@@ -67,21 +71,44 @@ SEMANTIC_BREAKPOINT_TYPE = os.getenv("CHUNKARENA_SEMANTIC_BREAKPOINT", "percenti
 QDRANT_HOST = os.getenv("CHUNKARENA_QDRANT_HOST", "localhost")
 QDRANT_PORT = int(os.getenv("CHUNKARENA_QDRANT_PORT", "6333"))
 
+# Detect source file format: prefer PDF, fall back to docx
+def _resolve_source_file(corpus: str) -> str:
+    pdf_path = DATA_DIR / "raw" / f"{corpus}.pdf"
+    docx_path = DATA_DIR / "raw" / f"{corpus}.docx"
+    if pdf_path.exists():
+        return str(pdf_path)
+    elif docx_path.exists():
+        return str(docx_path)
+    return str(pdf_path)
+
+# Normalized file uses consistent naming; check both orderings for backward compat
+def _get_normalized_file(corpus: str) -> str:
+    # Try {Corpus}.json first (legacy Central_banks.json)
+    legacy_path = DATA_DIR / "silver" / "normalized" / f"{corpus}.json"
+    if legacy_path.exists():
+        return str(legacy_path)
+    # Try {Corpus}_normalized.json next (new Banking_system_normalized.json)
+    new_path = DATA_DIR / "silver" / "normalized" / f"{corpus}_normalized.json"
+    if new_path.exists():
+        return str(new_path)
+    # Default: assume new naming convention
+    return str(new_path)
+
 # ------------------------------------------------------------
 # Stage 1 — Extraction (raw → bronze)
 # ------------------------------------------------------------
-SOURCE_FILE = str(DATA_DIR / "raw" / "Central_banks.pdf")
+SOURCE_FILE = _resolve_source_file(_CORPUS_NAME)
 EXTRACTED_DATA_OUTPUT_DIR = str(DATA_DIR / "bronze" / "extracted")
 
 # ------------------------------------------------------------
 # Stage 2 — Normalization (bronze → silver)
 # ------------------------------------------------------------
-NORMALIZED_FILE = str(DATA_DIR / "silver" / "normalized" / "Central_banks.json")
+NORMALIZED_FILE = _get_normalized_file(_CORPUS_NAME)
 
 # ------------------------------------------------------------
 # Stage 3 — Chunking (silver → gold)
 # ------------------------------------------------------------
-CHUNK_OUTPUT_DIR = str(DATA_DIR / "gold" / "chunks" / "Central_banks")
+CHUNK_OUTPUT_DIR = str(DATA_DIR / "gold" / "chunks" / _CORPUS_NAME)
 
 # ------------------------------------------------------------
 # Stage 4 — Indexing (gold chunks → Qdrant)
@@ -94,7 +121,7 @@ CHUNKS_PATH = CHUNK_OUTPUT_DIR
 
 COLLECTION_VERSION = int(os.getenv("CHUNKARENA_COLL_VERSION", "3"))
 
-_DATASET_NAME = Path(SOURCE_FILE).stem.lower()
+_DATASET_NAME = _CORPUS_NAME.lower().replace("-", "_")
 
 _METHOD_PREFIX = {
     "fixed_size":  "fixed",
