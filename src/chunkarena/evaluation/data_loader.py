@@ -77,11 +77,18 @@ def load_questions():
             gold_answer = str(row[answer_col]).strip()
         else:
             gold_answer = " ".join(gold_spans)
+
+        # Extract question type if available
+        question_type = row.get("Question_type", "unknown") if hasattr(row, "get") else row["Question_type"]
+        if pd.isna(question_type):
+            question_type = "unknown"
+
         questions_data.append({
-            "id"         : len(questions_data),
-            "question"   : row["Question"],
-            "gold_spans" : gold_spans,
-            "gold_answer": gold_answer,
+            "id"           : len(questions_data),
+            "question"     : row["Question"],
+            "gold_spans"   : gold_spans,
+            "gold_answer"  : gold_answer,
+            "question_type": str(question_type).strip(),
         })
     print(f"  Loaded {len(questions_data)} questions")
     return questions_data

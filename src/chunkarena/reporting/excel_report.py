@@ -73,7 +73,7 @@ def col_widths(ws, widths):
         ws.column_dimensions[get_column_letter(col)].width = w
 
 
-def build_workbook(summary_df, raw_df, final_k, method_params=None, stats_df=None):
+def build_workbook(summary_df, raw_df, final_k, method_params=None, stats_df=None, significance_df=None, qtype_df=None):
     print("\nBuilding Excel report...")
 
     wb = Workbook()
@@ -82,6 +82,10 @@ def build_workbook(summary_df, raw_df, final_k, method_params=None, stats_df=Non
     _build_experiment_matrix_sheet(wb, summary_df, final_k, method_params or {}, stats_df)
     _build_raw_results_sheet(wb, raw_df)
     _build_heatmap_sheet(wb, summary_df)
+    if significance_df is not None and len(significance_df) > 0:
+        _build_significance_sheet(wb, significance_df)
+    if qtype_df is not None and len(qtype_df) > 0:
+        _build_qtype_sheet(wb, qtype_df)
     _build_legend_sheet(wb)
 
     wb.save(BENCHMARK_XLSX)
@@ -341,6 +345,59 @@ def _build_heatmap_sheet(wb, summary_df):
     )
 
     col_widths(ws, [18, 16, 10, 10, 12, 10, 10, 14, 12, 16, 12, 12])
+
+
+def _build_significance_sheet(wb, significance_df):
+    """Build a Significance Testing sheet with pairwise bootstrap results."""
+    ws = wb.create_sheet("Significance")
+    ws.freeze_panes = "E2"
+
+    sig_cols = ["Method_A", "Technique_A", "Method_B", "Technique_B",
+                "Delta_Mean", "CI_Lower", "CI_Upper", "P_Value", "Interpretation"]
+    hrow(ws, 1, sig_cols)
+
+    for r_idx, row in enumerate(significance_df.itertuples(index=False), 2):
+        alt = cfill(ALT_ROW) if r_idx % 2 == 0 else None
+        for ci, val in enumerate(row, 1):
+            c = ws.cell(row=r_idx, column=ci, value=val)
+            c.font = bfont(size=9)
+            c.alignment = la() if ci in {1, 2, 3, 4, 9} else ca()
+            c.border = tborder()
+            if alt:
+                c.fill = alt
+
+    col_widths(ws, [14, 14, 14, 14, 12, 12, 12, 10, 12])
+    ws.row_dimensions[1].height = 28
+
+
+def _build_qtype_sheet(wb, qtype_df):
+    """Build per-question-type breakdown sheet."""
+    ws = wb.create_sheet("Per-Question-Type", index=4)
+    ws.freeze_panes = "D2"
+
+    qtype_cols = ["Method", "Technique", "Question Type", "N Queries",
+                  "Hit@K", "MRR", "Precision@K", "nDCG@K", "Recall@K",
+                  "Miss Rate", "Composite Score"]
+    hrow(ws, 1, qtype_cols)
+
+    qtype_disp = qtype_df[[
+        "method", "technique", "question_type", "n_queries",
+        "hit_at_k", "mrr", "precision_at_k", "ndcg_at_k", "recall_at_k",
+        "miss_rate", "composite_score"
+    ]].sort_values(["method", "technique", "question_type"])
+
+    for r_idx, row in enumerate(qtype_disp.itertuples(index=False), 2):
+        alt = cfill(ALT_ROW) if r_idx % 2 == 0 else None
+        for ci, val in enumerate(row, 1):
+            c = ws.cell(row=r_idx, column=ci, value=val)
+            c.font = bfont(size=9)
+            c.alignment = la() if ci in {1, 2, 3} else ca()
+            c.border = tborder()
+            if alt:
+                c.fill = alt
+
+    col_widths(ws, [14, 14, 16, 10, 8, 8, 12, 9, 10, 10, 14])
+    ws.row_dimensions[1].height = 28
 
 
 def _build_legend_sheet(wb):

@@ -35,6 +35,7 @@ from .data_loader import load_questions
 from .chunk_store import build_all_stores
 from .chunk_stats import chunk_stats
 from .retrieval import dense_search, hybrid_search, rerank
+from .significance import pairwise_significance_matrix, significance_matrix_to_dataframe
 from chunkarena.reporting import build_workbook
 
 
@@ -84,9 +85,10 @@ def run():
     for method in CHUNK_METHODS:
         print(f"\n  Method: {method}")
         for q in tqdm(questions_data, desc=f"    {method}"):
-            query      = q["question"]
-            gold_spans = q["gold_spans"]
-            q_emb      = get_embedding(query)
+            query         = q["question"]
+            gold_spans    = q["gold_spans"]
+            question_type = q.get("question_type", "unknown")
+            q_emb         = get_embedding(query)
 
             t0 = time.perf_counter()
             dense_ids, dense_texts = dense_search(query, q_emb, method, RETRIEVAL_K)
@@ -138,6 +140,7 @@ def run():
                     "method"            : method,
                     "technique"         : tech,
                     "question_id"       : q["id"],
+                    "question_type"     : question_type,
                     "question"          : query,
                     "hit@k"             : h,
                     "mrr"               : round(m,  4),
@@ -156,6 +159,11 @@ def run():
                 })
 
     raw_df = pd.DataFrame(raw_results)
+
+    # Compute per-query composite score for significance testing
+    raw_df["composite_score"] = sum(
+        raw_df[m] * w for m, w in COMPOSITE_WEIGHTS.items()
+    ).round(4)
 
     # ============================================================
     # SUMMARY - aggregate per (method, technique)
@@ -204,6 +212,30 @@ def run():
     print(f"{'='*60}")
 
     # ============================================================
+    # PER-QUESTION-TYPE BREAKDOWN
+    # ============================================================
+    print("\nAggregating metrics by question type...")
+    qtype_df = raw_df.groupby(["method", "technique", "question_type"]).agg(
+        hit_at_k        = ("hit@k",       "mean"),
+        mrr             = ("mrr",         "mean"),
+        precision_at_k  = ("precision@k", "mean"),
+        ndcg_at_k       = ("ndcg@k",      "mean"),
+        recall_at_k     = ("recall@k",    "mean"),
+        miss_rate       = ("miss_rate",   "mean"),
+        composite_score = ("composite_score", "mean"),
+        n_queries       = ("question_id", "count"),
+    ).round(4).reset_index()
+    print(f"  Completed: {len(qtype_df)} (method, technique, question_type) groups")
+
+    # ============================================================
+    # STATISTICAL SIGNIFICANCE TESTING
+    # ============================================================
+    print("\nRunning paired bootstrap significance tests (10,000 resamples)...")
+    sig_results = pairwise_significance_matrix(raw_df)
+    sig_df = significance_matrix_to_dataframe(sig_results)
+    print(f"  Completed: {len(sig_df)} pairwise comparisons")
+
+    # ============================================================
     # EXCEL WORKBOOK
     # ============================================================
     build_workbook(
@@ -212,6 +244,8 @@ def run():
         stats_df=stats_df,
         final_k=FINAL_K,
         method_params=METHOD_PARAMS,
+        significance_df=sig_df,
+        qtype_df=qtype_df,
     )
 
     print("\nAll outputs consolidated into benchmark_report.xlsx")
