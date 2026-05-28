@@ -1,0 +1,15 @@
+rank,Chunking Method,nDCG@K,Token Cost,Hit Rate,Recall@K,corpus
+1,overlapping,0.3871,884.25,0.8148,0.448625,Central_banks
+2,recursive,0.3808,853.25,0.83335,0.46935,Central_banks
+3,sentence,0.3686,641.75,0.833325,0.43152500000000005,Central_banks
+4,semantic,0.3659,5463.75,0.85185,0.45205,Central_banks
+5,fixed_size,0.3647,841.5,0.8704000000000001,0.464075,Central_banks
+6,paragraph,0.3567,1354.75,0.87965,0.48075,Central_banks
+7,header,0.3534,2660.0,0.8611,0.47145,Central_banks
+1,header,0.4264,1571.75,0.8409,0.6810499999999999,Banking_system
+2,semantic,0.4163,4684.0,0.79545,0.67045,Banking_system
+3,recursive,0.4161,801.25,0.8636,0.7041499999999999,Banking_system
+4,paragraph,0.4014,890.0,0.8409,0.67005,Banking_system
+5,overlapping,0.4007,833.25,0.8522500000000001,0.6965749999999999,Banking_system
+6,sentence,0.3968,669.5,0.82955,0.6846749999999999,Banking_system
+7,fixed_size,0.3822,826.5,0.82955,0.673875,Banking_system
