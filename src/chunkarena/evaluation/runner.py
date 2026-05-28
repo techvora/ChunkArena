@@ -132,6 +132,8 @@ def run():
                 fa  = faithfulness(texts, gold_answer)
                 ac  = answer_correctness(texts, gold_spans)
 
+                miss_rate = 0 if h == 1 else 1
+
                 raw_results.append({
                     "method"            : method,
                     "technique"         : tech,
@@ -143,6 +145,7 @@ def run():
                     "ndcg@k"            : round(n,  4),
                     "recall@k"          : round(rc, 4),
                     "avg_rank"          : ar,
+                    "miss_rate"         : miss_rate,
                     "redundancy"        : rd,
                     "boundary"          : b,
                     "token_cost"        : tc,
@@ -164,6 +167,7 @@ def run():
         ndcg_at_k       = ("ndcg@k",      "mean"),
         recall_at_k     = ("recall@k",    "mean"),
         avg_rank        = ("avg_rank",    "mean"),
+        miss_rate       = ("miss_rate",   "mean"),
         redundancy      = ("redundancy",  "mean"),
         boundary        = ("boundary",    "mean"),
         avg_token_cost  = ("token_cost",  "mean"),

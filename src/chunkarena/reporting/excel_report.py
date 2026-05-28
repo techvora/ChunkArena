@@ -82,6 +82,7 @@ def build_workbook(summary_df, raw_df, final_k, method_params=None, stats_df=Non
     _build_experiment_matrix_sheet(wb, summary_df, final_k, method_params or {}, stats_df)
     _build_raw_results_sheet(wb, raw_df)
     _build_heatmap_sheet(wb, summary_df)
+    _build_legend_sheet(wb)
 
     wb.save(BENCHMARK_XLSX)
     print(f"\nExcel report saved -> {BENCHMARK_XLSX}")
@@ -90,27 +91,33 @@ def build_workbook(summary_df, raw_df, final_k, method_params=None, stats_df=Non
 def _build_experiment_matrix_sheet(wb, summary_df, final_k, method_params, stats_df=None):
     ws = wb.create_sheet("Experiment Matrix")
 
+    headers = [
+        # [ID] - identification and ranking
+        "Experiment ID", "Rank", "Composite Score", "Composite Verdict",
+        # [Config] - chunking configuration
+        "Retriever Method", "Chunking Method", "Chunk Size", "Overlap (%)", "Top-K",
+        # [Structure] - chunk quality stats
+        "Num Chunks", "Avg Words", "Std Words", "Min Words", "Max Words", "Median Words",
+        "Corpus Boundary", "Corpus Redundancy",
+        # [Retrieval] - retrieval metrics with verdicts
+        "Hit Rate", "Hit Verdict", "Miss Rate", "Recall@K", "Recall Verdict",
+        "Precision@K", "Precision Verdict", "MRR", "MRR Verdict", "nDCG@K", "nDCG Verdict",
+        # [Quality] - RAG quality metrics
+        "Context Relevance", "Faithfulness", "Answer Correctness",
+        # [Overhead] - computational costs
+        "Token Cost", "Latency (ms)", "Redundancy Score", "Redundancy Verdict",
+        # [Notes]
+        "Notes",
+    ]
+
     # Dataset info banner row
     _ds_name = Path(GOLDEN_DATASET_PATH).stem
-    n_header_cols = 26  # total header columns
+    n_header_cols = len(headers)  # dynamic based on headers list
     ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=n_header_cols)
     c = ws.cell(row=1, column=1, value=f"Golden Dataset: {_ds_name}")
     c.font = Font(name="Arial", size=12, bold=True, color=DARK_BLUE)
     c.alignment = la()
     ws.row_dimensions[1].height = 26
-
-    headers = [
-        "Experiment ID", "Retriever Method", "Chunking Method",
-        "Chunk Size", "Overlap (%)", "Top-K",
-        # --- Chunk stats (from stats_df) ---
-        "Num Chunks", "Avg Words", "Std Words",
-        "Min Words", "Max Words", "Median Words",
-        "Corpus Boundary", "Corpus Redundancy",
-        # --- Retrieval metrics ---
-        "Recall@K", "Precision@K", "MRR", "nDCG@K", "Hit Rate",
-        "Context Relevance", "Faithfulness", "Answer Correctness",
-        "Token Cost", "Latency (ms)", "Redundancy Score", "Notes",
-    ]
     hrow(ws, 2, headers)
     ws.row_dimensions[2].height = 32
 
@@ -121,7 +128,7 @@ def _build_experiment_matrix_sheet(wb, summary_df, final_k, method_params, stats
             stats_lookup[srow["method"]] = srow
 
     df = summary_df.sort_values(
-        ["technique", "composite_score"], ascending=[True, False]
+        "rank", ascending=True
     ).reset_index(drop=True)
 
     lat_median = df["avg_latency_ms"].median() if len(df) else 0.0
@@ -139,8 +146,8 @@ def _build_experiment_matrix_sheet(wb, summary_df, final_k, method_params, stats
             parts.append("redundant")
         return ", ".join(parts)
 
-    # Column indices for left-aligned text columns
-    text_cols = {2, 3, len(headers)}  # Retriever Method, Chunking Method, Notes
+    # Column indices for left-aligned text columns (1-indexed)
+    text_cols = {1, 5, 6, len(headers)}  # Experiment ID, Retriever Method, Chunking Method, Notes
 
     for r_idx, row in enumerate(df.itertuples(index=False), 3):
         exp_id = f"EXP-{r_idx - 2:02d}"
@@ -148,13 +155,18 @@ def _build_experiment_matrix_sheet(wb, summary_df, final_k, method_params, stats
         st = stats_lookup.get(row.method, {})
 
         vals = [
+            # [ID]
             exp_id,
+            row.rank,
+            round(row.composite_score, 4),
+            row.composite_score_verdict if hasattr(row, "composite_score_verdict") else "-",
+            # [Config]
             row.technique,
             row.method,
             params.get("chunk_size", "-"),
             params.get("overlap_pct", "-"),
             final_k,
-            # Chunk stats
+            # [Structure]
             int(st.get("num_chunks", 0)) if st is not None and len(st) else "-",
             round(st.get("avg_words", 0), 2) if st is not None and len(st) else "-",
             round(st.get("std_words", 0), 2) if st is not None and len(st) else "-",
@@ -163,18 +175,28 @@ def _build_experiment_matrix_sheet(wb, summary_df, final_k, method_params, stats
             round(st.get("median_words", 0), 2) if st is not None and len(st) else "-",
             round(st.get("boundary_ratio", 0), 4) if st is not None and len(st) else "-",
             round(st.get("collection_redundancy", 0), 4) if st is not None and len(st) else "-",
-            # Retrieval metrics
-            round(row.recall_at_k, 4),
-            round(row.precision_at_k, 4),
-            round(row.mrr, 4),
-            round(row.ndcg_at_k, 4),
+            # [Retrieval]
             round(row.hit_at_k, 4),
+            row.hit_at_k_verdict if hasattr(row, "hit_at_k_verdict") else "-",
+            round(row.miss_rate, 4),
+            round(row.recall_at_k, 4),
+            row.recall_at_k_verdict if hasattr(row, "recall_at_k_verdict") else "-",
+            round(row.precision_at_k, 4),
+            row.precision_at_k_verdict if hasattr(row, "precision_at_k_verdict") else "-",
+            round(row.mrr, 4),
+            row.mrr_verdict if hasattr(row, "mrr_verdict") else "-",
+            round(row.ndcg_at_k, 4),
+            row.ndcg_at_k_verdict if hasattr(row, "ndcg_at_k_verdict") else "-",
+            # [Quality]
             round(row.context_relevance, 4),
             round(row.faithfulness, 4),
             round(row.answer_correctness, 4),
+            # [Overhead]
             int(round(row.avg_token_cost)),
             round(row.avg_latency_ms, 2),
             round(row.redundancy, 4),
+            row.redundancy_verdict if hasattr(row, "redundancy_verdict") else "-",
+            # [Notes]
             make_note(row._asdict() if hasattr(row, "_asdict") else row.__dict__),
         ]
 
@@ -190,29 +212,34 @@ def _build_experiment_matrix_sheet(wb, summary_df, final_k, method_params, stats
     ws.freeze_panes = "D3"
 
     n_rows = len(df) + 2
-    # Higher better: Recall(O), Precision(P), MRR(Q), nDCG(R), Hit(S),
-    # Context Relevance(T), Faithfulness(U), Answer Correctness(V)
-    for col_letter in ["O", "P", "Q", "R", "S", "T", "U", "V"]:
+    # Higher better: Composite (C), Hit Rate (R), Recall (U), Precision (W), MRR (Y), nDCG (AA),
+    # Context Relevance (AC), Faithfulness (AD), Answer Correctness (AE)
+    for col_idx in [3, 18, 21, 23, 25, 27, 29, 30, 31]:
+        col_letter = get_column_letter(col_idx)
         ws.conditional_formatting.add(
-            f"{col_letter}2:{col_letter}{n_rows}",
+            f"{col_letter}3:{col_letter}{n_rows}",
             ColorScaleRule(start_type="min", start_color="F8696B",
                            mid_type="percentile", mid_value=50, mid_color="FFEB84",
                            end_type="max", end_color="63BE7B")
         )
-    # Lower better: Token Cost(W), Latency(X), Redundancy Score(Y)
-    for col_letter in ["W", "X", "Y"]:
+    # Lower better: Miss Rate (T), Token Cost (AF), Latency (AG), Redundancy (AH)
+    for col_idx in [20, 32, 33, 34]:
+        col_letter = get_column_letter(col_idx)
         ws.conditional_formatting.add(
-            f"{col_letter}2:{col_letter}{n_rows}",
+            f"{col_letter}3:{col_letter}{n_rows}",
             ColorScaleRule(start_type="min", start_color="63BE7B",
                            mid_type="percentile", mid_value=50, mid_color="FFEB84",
                            end_type="max", end_color="F8696B")
         )
 
     col_widths(ws, [
-        12, 16, 16, 12, 12, 7,           # ID, Retriever, Method, Size, Overlap, K
+        13, 6, 14, 12,                    # ID, Rank, Score, Composite Verdict
+        16, 16, 12, 12, 7,                # Retriever, Method, Size, Overlap, K
         12, 11, 11, 11, 11, 13, 14, 16,  # Chunk stats
-        10, 12, 9, 10, 10, 16, 13, 18,   # Retrieval metrics (Recall, Prec, MRR, nDCG, Hit, CR, Faith, AC)
-        12, 14, 14, 32,                   # Cost, Latency, Redundancy, Notes
+        10, 10, 10, 10, 10, 12, 10, 8, 10, 8, 10, # Retrieval (Hit, Hit V, Miss, Recall, Recall V, Prec, Prec V, MRR, MRR V, nDCG, nDCG V)
+        16, 13, 18,                       # CR, Faith, AC
+        12, 14, 14, 10,                   # Cost, Latency, Redundancy, Redundancy V
+        32,                               # Notes
     ])
 
 
@@ -221,7 +248,7 @@ def _build_raw_results_sheet(wb, raw_df):
     ws.freeze_panes = "E2"
 
     raw_cols = ["Method", "Technique", "Q_ID", "Question",
-                "Hit@K", "MRR", "Precision@K", "nDCG@K", "Recall@K",
+                "Hit@K", "Miss Rate", "MRR", "Precision@K", "nDCG@K", "Recall@K",
                 "Avg Rank", "Redundancy", "Boundary",
                 "Context Relevance", "Faithfulness", "Answer Correctness",
                 "Token Cost", "Latency (ms)"]
@@ -229,11 +256,17 @@ def _build_raw_results_sheet(wb, raw_df):
 
     raw_disp = raw_df[[
         "method", "technique", "question_id", "question",
-        "hit@k", "mrr", "precision@k", "ndcg@k", "recall@k",
+        "hit@k", "miss_rate", "mrr", "precision@k", "ndcg@k", "recall@k",
         "avg_rank", "redundancy", "boundary",
         "context_relevance", "faithfulness", "answer_correctness",
         "token_cost", "latency_ms"
-    ]]
+    ]].copy()
+
+    # Format avg_rank: replace NaN with descriptive text
+    import pandas as pd
+    raw_disp["avg_rank"] = raw_disp["avg_rank"].apply(
+        lambda x: "N/A (no hit)" if pd.isna(x) else round(x, 2)
+    )
 
     for r_idx, row in enumerate(raw_disp.itertuples(index=False), 2):
         alt = cfill(ALT_ROW) if r_idx % 2 == 0 else None
@@ -245,7 +278,7 @@ def _build_raw_results_sheet(wb, raw_df):
             if alt:
                 c.fill = alt
 
-    col_widths(ws, [14, 16, 6, 50, 8, 8, 12, 9, 10, 10, 12, 10, 16, 13, 18, 12, 14])
+    col_widths(ws, [14, 16, 6, 50, 8, 10, 8, 12, 9, 10, 10, 12, 10, 16, 13, 18, 12, 14])
     ws.row_dimensions[1].height = 28
 
 
@@ -308,3 +341,59 @@ def _build_heatmap_sheet(wb, summary_df):
     )
 
     col_widths(ws, [18, 16, 10, 10, 12, 10, 10, 14, 12, 16, 12, 12])
+
+
+def _build_legend_sheet(wb):
+    """Build a Legend sheet with metric definitions and null-handling notes."""
+    ws = wb.create_sheet("Legend")
+
+    ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=2)
+    c = ws["A1"]
+    c.value = "Benchmark Configuration & Metric Definitions"
+    c.font = Font(name="Arial", size=13, bold=True, color=DARK_BLUE)
+    c.alignment = ca()
+    ws.row_dimensions[1].height = 22
+
+    # Configuration section
+    hrow(ws, 2, ["Parameter", "Value"])
+    config_items = [
+        ("Embedder", "BAAI/bge-m3"),
+        ("Reranker", "cross-encoder/ms-marco-MiniLM-L-6-v2"),
+        ("Soft Threshold (semantic relevance)", "0.72"),
+        ("Relevance Predicate", "Asymmetric: short spans (≤2 words) = substring only; long spans (>2 words) = substring OR semantic"),
+        ("Retrieval K", "50"),
+        ("Final K (top-K returned)", "5"),
+        ("Hybrid Candidate K", "100"),
+        ("Composite Weights", "nDCG: 0.30, MRR: 0.25, Hit: 0.20, Recall: 0.15, Precision: 0.10"),
+    ]
+
+    for r, (param, val) in enumerate(config_items, 3):
+        c = ws.cell(row=r, column=1, value=param)
+        c.font = bfont(bold=True)
+        c.alignment = la()
+        c = ws.cell(row=r, column=2, value=val)
+        c.alignment = la()
+
+    # Null handling section
+    next_row = 3 + len(config_items) + 1
+    hrow(ws, next_row, ["Field / Sheet", "Explanation"])
+    next_row += 1
+
+    null_items = [
+        ("Avg Rank (raw results)", "Shows N/A (no hit) when no relevant chunk retrieved. Aggregated per (method, technique) as mean over non-null values only."),
+        ("Miss Rate", "Fraction of queries with zero relevant chunks retrieved (Hit@K=0). Aggregated as mean across queries."),
+        ("Composite Score", "Weighted average of normalized metrics: nDCG@5, MRR, Hit@5, Recall@5, Precision@5. Used to rank methods."),
+        ("Verdict columns", "One-word summaries (Good/Moderate/Poor) based on configurable thresholds per metric. Provided in Experiment Matrix for quick visual scanning."),
+        ("Heatmap sheet", "Shows all techniques × all methods sorted by composite score descending. Complements Raw Results for overall performance visualization."),
+    ]
+
+    for i, (field, handling) in enumerate(null_items):
+        r = next_row + i
+        c = ws.cell(row=r, column=1, value=field)
+        c.font = bfont(bold=True)
+        c.alignment = la()
+        c = ws.cell(row=r, column=2, value=handling)
+        c.alignment = la()
+        c.border = tborder()
+
+    col_widths(ws, [30, 70])

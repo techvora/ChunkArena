@@ -13,4 +13,6 @@ def recall_at_k(chunks: list, gold_spans: list, k: int) -> float:
         return 0.0
     found = sum(1 for span in gold_spans
                 if any(is_relevant(c, [span]) for c in chunks[:k]))
-    return found / len(gold_spans)
+    recall = found / len(gold_spans)
+    assert 0.0 <= recall <= 1.0, f"Recall@K out of bounds: {recall}"
+    return recall

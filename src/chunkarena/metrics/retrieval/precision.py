@@ -10,4 +10,6 @@ from ..relevance import is_relevant
 def precision_at_k(chunks: list, gold_spans: list, k: int) -> float:
     if k == 0:
         return 0.0
-    return sum(1 for c in chunks[:k] if is_relevant(c, gold_spans)) / k
+    precision = sum(1 for c in chunks[:k] if is_relevant(c, gold_spans)) / k
+    assert 0.0 <= precision <= 1.0, f"Precision@K out of bounds: {precision}"
+    return precision

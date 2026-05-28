@@ -17,4 +17,6 @@ def ndcg_at_k(chunks: list, gold_spans: list, k: int) -> float:
               if is_relevant(c, gold_spans))
     idcg = sum(1 / np.log2(i + 2)
                for i in range(min(len(gold_spans), k)))
-    return dcg / idcg if idcg > 0 else 0.0
+    ndcg = dcg / idcg if idcg > 0 else 0.0
+    assert 0.0 <= ndcg <= 1.0 + 1e-9, f"nDCG out of bounds: {ndcg}. DCG={dcg}, IDCG={idcg}, #gold_spans={len(gold_spans)}, k={k}"
+    return min(ndcg, 1.0)

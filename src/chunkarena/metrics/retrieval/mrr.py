@@ -11,5 +11,7 @@ from ..relevance import is_relevant
 def mrr_score(chunks: list, gold_spans: list) -> float:
     for i, c in enumerate(chunks, 1):
         if is_relevant(c, gold_spans):
-            return 1.0 / i
+            mrr = 1.0 / i
+            assert 0.0 <= mrr <= 1.0, f"MRR out of bounds: {mrr}"
+            return mrr
     return 0.0
