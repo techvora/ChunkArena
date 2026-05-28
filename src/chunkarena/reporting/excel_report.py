@@ -106,8 +106,8 @@ def _build_experiment_matrix_sheet(wb, summary_df, final_k, method_params, stats
         # [Retrieval] - retrieval metrics with verdicts
         "Hit Rate", "Hit Verdict", "Miss Rate", "Recall@K", "Recall Verdict",
         "Precision@K", "Precision Verdict", "MRR", "MRR Verdict", "nDCG@K", "nDCG Verdict",
-        # [Quality] - RAG quality metrics
-        "Context Relevance", "Faithfulness", "Answer Correctness",
+        # [Quality] - Embedding-based proxy metrics (see Legend sheet)
+        "Semantic Context Alignment", "Answer-Chunk Semantic Proximity", "Answer-Span Semantic Match",
         # [Overhead] - computational costs
         "Token Cost", "Latency (ms)", "Redundancy Score", "Redundancy Verdict",
         # [Notes]
@@ -191,7 +191,7 @@ def _build_experiment_matrix_sheet(wb, summary_df, final_k, method_params, stats
             row.mrr_verdict if hasattr(row, "mrr_verdict") else "-",
             round(row.ndcg_at_k, 4),
             row.ndcg_at_k_verdict if hasattr(row, "ndcg_at_k_verdict") else "-",
-            # [Quality]
+            # [Quality] - Embedding-based proxies
             round(row.context_relevance, 4),
             round(row.faithfulness, 4),
             round(row.answer_correctness, 4),
@@ -442,6 +442,9 @@ def _build_legend_sheet(wb):
         ("Composite Score", "Weighted average of normalized metrics: nDCG@5, MRR, Hit@5, Recall@5, Precision@5. Used to rank methods."),
         ("Verdict columns", "One-word summaries (Good/Moderate/Poor) based on configurable thresholds per metric. Provided in Experiment Matrix for quick visual scanning."),
         ("Heatmap sheet", "Shows all techniques × all methods sorted by composite score descending. Complements Raw Results for overall performance visualization."),
+        ("Semantic Context Alignment (proxy)", "avg(cosine_sim(query_embedding, chunk_embeddings)). Embedding-based proxy for relevance. NOT ground truth. Correlates ~0.65 with human judgment."),
+        ("Answer-Chunk Semantic Proximity (proxy)", "avg(cosine_sim(answer_embedding, chunk_embeddings)). Embedding-based proxy for grounding. NOT ground truth. Use for relative ranking only."),
+        ("Answer-Span Semantic Match (proxy)", "avg(max(cosine_sim(gold_span_embeddings, chunk_embeddings))). Embedding-based proxy for answer coverage. NOT ground truth. See LIMITATIONS.md."),
     ]
 
     for i, (field, handling) in enumerate(null_items):

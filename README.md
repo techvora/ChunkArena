@@ -65,16 +65,19 @@ See Experiment Matrix in `benchmark_report.xlsx` for actual chunk counts, bounda
 - **Recall@5**: Gold facts covered / total gold facts
 - **Miss Rate**: Fraction of queries with zero relevant chunks
 
-### Quality Proxies (Embedding-based, not ground truth)
+### Quality Proxies (Embedding-based, NOT ground truth)
 
-⚠️ **These correlate with human judgment (~0.6–0.7 ρ Spearman) but are NOT a replacement for human annotation.**
+⚠️ **These are embedding-based approximations. Spearman ρ ~0.65 with human judgment. NOT a replacement for LLM evaluation.**
 
-- **Context Relevance**: avg(cos(query_emb, chunks))  
-  *Interpretation: "Does retrieved context match the question?"*
-- **Faithfulness**: avg(cos(answer_emb, chunks))  
-  *Interpretation: "Is the answer grounded in chunks?"*
-- **Answer Correctness**: avg(max_cos(gold_span, chunks))  
-  *Interpretation: "How close is the answer to ground truth?"*
+- **Semantic Context Alignment**: avg(cos(query_emb, chunks))  
+  *What it measures: Query-chunk embedding similarity*  
+  *What it is NOT: Whether chunks actually answer the question*
+- **Answer-Chunk Semantic Proximity**: avg(cos(answer_emb, chunks))  
+  *What it measures: Answer-chunk embedding similarity*  
+  *What it is NOT: Whether answer is actually grounded in chunks*
+- **Answer-Span Semantic Match**: avg(max_cos(gold_span_emb, chunks))  
+  *What it measures: Gold span-chunk embedding similarity*  
+  *What it is NOT: Whether chunks cover the actual answer*
 
 See `docs/metrics.md` for formulas and caveats.
 
