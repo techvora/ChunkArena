@@ -94,6 +94,25 @@ def _get_normalized_file(corpus: str) -> str:
     # Default: assume new naming convention
     return str(new_path)
 
+# Find latest versioned chunk directory (e.g. v3(300_overlap))
+def _get_chunk_output_dir(corpus: str) -> str:
+    base_dir = DATA_DIR / "gold" / "chunks" / corpus
+    if not base_dir.exists():
+        return str(base_dir)
+    # List all versioned subdirs and pick the highest version number
+    import re
+    versions = []
+    for item in base_dir.iterdir():
+        if item.is_dir():
+            match = re.match(r'v(\d+)', item.name)
+            if match:
+                versions.append((int(match.group(1)), item))
+    if versions:
+        # Return path to highest version directory
+        return str(max(versions, key=lambda x: x[0])[1])
+    # Fallback: return base dir if no versioned dirs found
+    return str(base_dir)
+
 # ------------------------------------------------------------
 # Stage 1 — Extraction (raw → bronze)
 # ------------------------------------------------------------
@@ -107,8 +126,10 @@ NORMALIZED_FILE = _get_normalized_file(_CORPUS_NAME)
 
 # ------------------------------------------------------------
 # Stage 3 — Chunking (silver → gold)
-# ------------------------------------------------------------
-CHUNK_OUTPUT_DIR = str(DATA_DIR / "gold" / "chunks" / _CORPUS_NAME)
+# Automatically detects and uses the latest versioned chunk directory
+# (e.g. data/gold/chunks/Central_banks/v3(300_overlap)/)
+# Falls back to base directory if no versions found
+CHUNK_OUTPUT_DIR = _get_chunk_output_dir(_CORPUS_NAME)
 
 # ------------------------------------------------------------
 # Stage 4 — Indexing (gold chunks → Qdrant)

@@ -8,6 +8,7 @@ help:
 	@echo ""
 	@echo "Targets:"
 	@echo "  make install          Install dependencies from requirements.txt"
+	@echo "  make index            Load chunks from JSON into Qdrant"
 	@echo "  make benchmark        Run full benchmark on $(CORPUS) corpus"
 	@echo "  make test             Run unit tests"
 	@echo "  make clean            Remove Qdrant DB, cache files, outputs"
@@ -23,8 +24,15 @@ help:
 	@echo "  make test                                # Run tests"
 
 install:
+	pip install -e .
 	pip install -r requirements.txt
 	@echo "✓ Dependencies installed"
+
+index:
+	@echo "Indexing chunks for $(CORPUS) into Qdrant..."
+	@export CHUNKARENA_CORPUS=$(CORPUS) && \
+		python -m chunkarena.indexing.qdrant_store
+	@echo "✓ Indexing complete"
 
 benchmark:
 	@echo "Starting benchmark on $(CORPUS)..."

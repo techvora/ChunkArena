@@ -1,35 +1,35 @@
 # Document extraction
 pdfplumber==0.11.9
-docling==2.2.0
+docling>=2.0.0
 python-docx==1.1.2
-PyMuPDF==1.24.8
+PyMuPDF>=1.20.0
 
 # Vector DB & retrieval
-faiss-cpu==1.8.0
-qdrant-client==1.11.2
-pymilvus==2.4.9
+faiss-cpu>=1.7.0
+qdrant-client>=1.0.0
+pymilvus>=2.0.0
 
 # Semantic chunking & embeddings
-langchain==0.3.1
-langchain-huggingface==0.0.1
-langchain-experimental==0.0.68
-sentence-transformers==3.0.1
+langchain>=0.1.0
+langchain-huggingface>=0.0.1
+langchain-experimental>=0.0.50
+sentence-transformers>=3.0.0
 
 # Ranking & scoring
-rank-bm25==0.2.2
+rank-bm25>=0.2.0
 
 # Reporting & data
-openpyxl==3.11.3
-pandas==2.2.1
+openpyxl>=3.0.0
+pandas>=2.0.0
 
 # Metrics & utilities
-nltk==3.8.1
-tiktoken==0.7.0
-scikit-learn==1.5.0
-scipy==1.13.1
-tqdm==4.66.2
+nltk>=3.8
+tiktoken>=0.5.0
+scikit-learn>=1.0.0
+scipy>=1.10.0
+tqdm>=4.60.0
 
 # Testing & development
-pytest==7.4.4
-black==24.3.0
-pytest-cov==4.1.0
+pytest>=7.0.0
+black>=23.0.0
+pytest-cov>=4.0.0
