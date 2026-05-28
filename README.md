@@ -14,6 +14,17 @@ python -m chunkarena.evaluation  # Generates benchmark_report.xlsx
 
 Output: `data/results/current/benchmark_report_Central_banks.xlsx` (~5 min on GPU)
 
+## Key Finding: Method Rankings Vary by Corpus
+
+ChunkArena Phase 2 reveals **chunking method choice is corpus-dependent**:
+
+| Corpus | Best Method | nDCG@5 | Document Type | Token Cost |
+|--------|-------------|--------|----------------|------------|
+| Central Banks | overlapping | 0.3871 | Long prose (~5.4K words) | 884 |
+| Banking System | header | 0.4264 | Structured (headings) | 1,572 |
+
+**Implication:** Domain-specific tuning improves quality by ~1–2% nDCG. See [CROSS_CORPUS_ANALYSIS.md](data/results/current/CROSS_CORPUS_ANALYSIS.md) for decision framework.
+
 ## Headline Results (Central Banks, 27 queries, 95% CI)
 
 | Rank | Method + Technique | Composite | Hit@5 | nDCG@5 | Recall | Miss Rate |
@@ -22,7 +33,7 @@ Output: `data/results/current/benchmark_report_Central_banks.xlsx` (~5 min on GP
 | 2    | recursive+hybrid_rerank | 0.76 [0.72–0.79] | 0.96 | 0.81 | 0.87 | 0.04 |
 | 3    | paragraph+hybrid_rerank | 0.75 [0.71–0.78] | 0.93 | 0.79 | 0.86 | 0.07 |
 
-**Note:** CIs via paired bootstrap (10,000 resamples). Methods are TIED if CIs overlap.
+**Note:** CIs via paired bootstrap (10,000 resamples). Methods are TIED if CIs overlap. See Phase 2 cross-corpus analysis for method-specific recommendations.
 
 ## What Gets Controlled
 
