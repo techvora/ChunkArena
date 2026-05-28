@@ -4,14 +4,82 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "chunkarena"
-version = "0.1.0"
-description = "Benchmarking framework for document chunking strategies in RAG pipelines."
+version = "1.0.0-beta.1"
+description = "Controlled-variable benchmark of chunking strategies for retrieval-augmented generation"
 readme = "README.md"
 requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+    {name = "ChunkArena Contributors", email = "chunkarena@example.com"},
+]
+keywords = ["retrieval-augmented-generation", "rag", "chunking", "benchmark", "embeddings"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
 dynamic = ["dependencies"]
+
+[project.urls]
+Homepage = "https://github.com/chunkarena/chunkarena"
+Repository = "https://github.com/chunkarena/chunkarena"
+Issues = "https://github.com/chunkarena/chunkarena/issues"
+Documentation = "https://github.com/chunkarena/chunkarena#readme"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.dynamic]
 dependencies = {file = ["requirements.txt"]}
+
+[tool.black]
+line-length = 100
+target-version = ["py310", "py311", "py312"]
+include = '\.pyi?$'
+extend-exclude = '''
+/(
+  # directories
+  \.eggs
+  | \.git
+  | \.hg
+  | \.mypy_cache
+  | \.tox
+  | \.venv
+  | build
+  | dist
+  | \.chunk_bench
+  | \.wiki_scrap
+)/
+'''
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+addopts = "-v --tb=short"
+testpaths = ["tests"]
+python_files = "test_*.py"
+
+[tool.coverage.run]
+source = ["src/chunkarena"]
+branch = true
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+]
+
+[tool.isort]
+profile = "black"
+multi_line_mode = 3
+include_trailing_comma = true
+force_grid_wrap = 0
+use_parentheses = true
+ensure_newline_before_comments = true
+line_length = 100

@@ -210,3 +210,21 @@ __marimo__/
 
 
 .~lock.*
+
+# ChunkArena specific
+qdrant/                     # Qdrant DB (built locally, not versioned)
+.qdrant_db/                 # Alternative Qdrant path
+data/raw/                   # Raw PDFs (too large, external source)
+data/bronze/extracted/      # Intermediate extraction outputs
+data/silver/normalized/     # Intermediate normalization outputs
+data/gold/chunks/           # Chunked outputs (regenerated per run)
+.qdrant/                    # Qdrant storage directory
+
+# Local overrides
+config.local.py             # User-specific config (not committed)
+settings.local.json         # Local settings override
+
+# Temporary files
+*.xlsx~                     # Excel temp files
+*.tmp
+*.cache
