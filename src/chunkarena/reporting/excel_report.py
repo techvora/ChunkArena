@@ -260,7 +260,7 @@ def _build_raw_results_sheet(wb, raw_df):
 
     raw_disp = raw_df[[
         "method", "technique", "question_id", "question",
-        "hit@k", "miss_rate", "mrr", "precision@k", "ndcg@k", "recall@k",
+        "hit_at_k", "miss_rate", "mrr", "precision_at_k", "ndcg_at_k", "recall_at_k",
         "avg_rank", "redundancy", "boundary",
         "context_relevance", "faithfulness", "answer_correctness",
         "token_cost", "latency_ms"
